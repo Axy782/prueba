@@ -1,0 +1,6 @@
+{
+  "name": "Radio JFV",
+  "description": "Reproductor de música estilo radio vehicular con visualizador de audio, ecualizador de 5 bandas, carpetas, listas y guía interactiva.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

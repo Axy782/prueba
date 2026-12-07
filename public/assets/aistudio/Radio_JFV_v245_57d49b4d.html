@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Radio JFV v245</title>
+<style>
+:root{--ac:#ffb020;--bg:#0d0d14;--card:#1c1c26;--card2:#262633;--muted:#8b8b9a;--text:#f4f4f8}
+*{box-sizing:border-box}
+html,body{margin:0;background:#050507;color:var(--text);font-family:system-ui,Segoe UI,Roboto,sans-serif}
+#marco{padding:10px;display:flex;flex-direction:column;align-items:center}
+#escala{width:800px;height:480px}
+#pantalla{width:800px;height:480px;position:relative;overflow:hidden;background:var(--bg);border-radius:10px;box-shadow:0 0 0 2px #1a1a20,0 10px 40px #000;user-select:none}
+.pane{position:absolute;inset:0}
+.oculto{display:none!important}
+button{font-family:inherit;cursor:pointer}
+/* ---- reproductor ---- */
+#fondo{position:absolute;inset:0;transition:background 1s}
+#zona{position:absolute;left:0;top:0;width:800px;height:410px}
+#viz,#guia{position:absolute;left:0;top:0;width:800px;height:410px}
+.top{position:absolute;background:rgba(0,0,0,.47);color:#fff;font-weight:bold;border:0;font-size:15px;height:44px;padding:0 14px;z-index:3}
+#bAjustes{left:12px;top:12px}#bVista{left:12px;top:62px;height:40px;font-size:13px}#bCanc{right:12px;top:12px}
+#barra{position:absolute;left:0;right:0;bottom:0;height:70px;background:rgba(0,0,0,.2);display:flex;align-items:center;padding:0 14px;gap:0}
+#ctrl{flex:1;display:flex;align-items:center}
+.pill{height:40px;border:0;border-radius:8px;background:var(--card2);color:#fff;font-weight:bold;font-size:13px;padding:0 12px}
+.ic{width:48px;height:48px;border:0;background:none;color:#fff;font-size:22px}
+#bPlay{width:56px;height:56px;border-radius:50%;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:22px}
+#infoR{flex:1;min-width:0}
+#filaT{display:flex;align-items:center;gap:6px}
+#tt{flex:1;min-width:0}
+#tit{font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
+#art{font-size:12px;color:#e0e0e8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 6px #000}
+.mini{height:42px;border:0;background:rgba(255,255,255,.2);color:#fff;font-weight:bold;font-size:12px;padding:0 10px}
+#bFav{width:42px;font-size:16px;padding:0}
+#filaS{display:flex;align-items:center;gap:6px;font-size:10px;color:#e0e0e8;margin-top:2px}
+#seek{flex:1;accent-color:var(--ac);height:14px}
+#toast{position:absolute;left:50%;bottom:84px;transform:translateX(-50%);background:rgba(30,30,36,.95);color:#fff;padding:9px 18px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9;white-space:nowrap}
+/* ---- lista ---- */
+#paneLista,#paneAjustes{background:var(--bg);display:flex;flex-direction:column}
+.cab{display:flex;align-items:center;gap:8px;padding:8px 10px;background:#14141c}
+.cab .pill{height:46px}
+#cuenta{flex:1;font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#filaBus{display:flex;gap:8px;padding:6px 10px}
+#etBus{flex:1;height:44px;border-radius:10px;border:1px solid #2a2a38;background:#0b0b10;color:#fff;font-size:15px;padding:0 12px}
+#tabs{display:flex}
+#tabs button{flex:1;height:44px;border:0;background:var(--card);color:var(--muted);font-weight:bold;font-size:14px}
+#tabs button.act{background:var(--card2);color:var(--ac)}
+#lista{flex:1;overflow:auto}
+.fila{display:flex;align-items:center;gap:12px;padding:9px 14px;border-bottom:1px solid #191922;cursor:pointer}
+.fila:active{background:#1a1a24}
+.fila .ico{width:40px;height:40px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-weight:bold;color:#1a1a1a}
+.fila .tx{flex:1;min-width:0}.fila .t1{font-weight:bold;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.fila .t2{font-size:12px;color:var(--muted)}
+.fila.sonando .t1{color:var(--ac)}
+.vacio{padding:40px;text-align:center;color:var(--muted)}
+/* ---- ajustes ---- */
+#cuerpoAj{flex:1;overflow:auto;padding:10px 14px}
+.menuF{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+.menuF .ic2{width:36px;height:36px;border-radius:10px;background:#2e2614;color:var(--ac);display:flex;align-items:center;justify-content:center;font-weight:bold}
+.menuF .t1{font-weight:bold}.menuF .t2{font-size:12px;color:var(--muted)}
+.sec h3{color:var(--ac);font-size:13px;margin:12px 0 6px;letter-spacing:.5px}
+.sec .grande{width:100%;height:52px;border:0;border-radius:12px;background:var(--ac);color:#1a1a1a;font-weight:bold;font-size:16px;margin:4px 0}
+.sec .sec2{width:100%;height:46px;border:1px solid rgba(255,176,32,.4);border-radius:12px;background:#1f1a0a;color:var(--ac);font-weight:bold;margin:4px 0}
+.sec .nota{font-size:13px;color:#b8b8c6;margin:4px 0 8px}
+.chk{display:flex;align-items:center;justify-content:space-between;background:var(--card);border-radius:10px;padding:10px 14px;margin:6px 0}
+.chk input{width:22px;height:22px;accent-color:var(--ac)}
+.opc{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.opc button{height:42px;border:0;border-radius:10px;background:var(--card2);color:#fff;padding:0 14px;font-weight:bold}
+.opc button.act{background:var(--ac);color:#1a1a1a}
+#version{color:var(--muted);font-size:13px;text-align:center;margin:10px}
+/* ---- modal ---- */
+#velo{position:absolute;inset:0;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;z-index:20}
+#caja{background:#1c1c26;border-radius:16px;padding:18px;min-width:340px;max-width:560px;max-height:420px;overflow:auto;box-shadow:0 10px 40px #000}
+#caja h2{margin:0 0 10px;font-size:18px}
+#caja .acc{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#caja .acc button{height:42px;border:0;border-radius:10px;padding:0 16px;font-weight:bold;background:var(--card2);color:#fff}
+#caja .acc button.si{background:var(--ac);color:#1a1a1a}
+#caja input[type=text]{width:100%;height:42px;border-radius:10px;border:1px solid #333;background:#0b0b10;color:#fff;padding:0 10px;font-size:15px}
+.eqf{display:flex;gap:18px;justify-content:center;margin:10px 0}
+.eqf div{display:flex;flex-direction:column;align-items:center;font-size:11px;color:var(--muted)}
+.eqf input{writing-mode:vertical-lr;direction:rtl;height:150px;accent-color:var(--ac)}
+/* ---- fuera del radio ---- */
+#ayuda{max-width:800px;width:100%;margin-top:10px;font-size:13px;color:#9a9aa8;line-height:1.5}
+#ayuda b{color:var(--ac)}
+#ayuda button{background:#22222a;color:#fff;border:1px solid #333;border-radius:8px;padding:7px 12px;margin:4px 6px 0 0}
+</style></head><body>
+<div id="marco"><div id="escala"><div id="pantalla">
+
+ <!-- ============ REPRODUCIENDO ============ -->
+ <div id="paneRep" class="pane">
+  <div id="fondo"></div>
+  <div id="zona">
+   <canvas id="viz" width="1600" height="820"></canvas>
+   <canvas id="guia" width="1600" height="820" class="oculto"></canvas>
+   <button id="bAjustes" class="top">Ajustes</button>
+   <button id="bVista" class="top">◉ Vista</button>
+   <button id="bCanc" class="top">Canciones</button>
+  </div>
+  <div id="barra">
+   <div id="ctrl">
+    <button id="bModo" class="pill" style="margin-right:6px">En orden</button>
+    <button id="bPrev" class="ic">⏮</button>
+    <button id="bPlay">▶</button>
+    <button id="bNext" class="ic">⏭</button>
+    <button id="bRep" class="pill" style="margin-left:6px">Sigue</button>
+   </div>
+   <div id="infoR">
+    <div id="filaT"><div id="tt"><div id="tit">Sonido JFV</div><div id="art">Desliza para cambiar canción</div></div>
+     <button id="bFav" class="mini">★</button><button id="bMasLista" class="mini">+ Lista</button><button id="bEq" class="mini">EQ</button><button id="bBorrar" class="mini">Borrar</button></div>
+    <div id="filaS"><span id="tCur">0:00</span><input type="range" id="seek" min="0" max="1000" value="0"><span id="tDur">0:00</span></div>
+   </div>
+  </div>
+ </div>
+
+ <!-- ============ CANCIONES ============ -->
+ <div id="paneLista" class="pane oculto">
+  <div class="cab"><button id="bVolver" class="pill">‹ Volver</button><div id="cuenta">Carpetas</div>
+   <button id="bReproCarp" class="pill oculto">▶ Reproducir</button><button id="bAleatCarp" class="pill oculto">Aleatorio</button></div>
+  <div id="filaBus"><input id="etBus" placeholder="Buscar canción o artista…"><button id="bVoz" class="pill">🎤 Voz</button><button id="bLimpiar" class="pill">✕</button></div>
+  <div id="tabs"><button data-t="0" class="act">Carpetas</button><button data-t="1">Listas</button><button data-t="2">Videos</button></div>
+  <div id="lista"></div>
+ </div>
+
+ <!-- ============ AJUSTES ============ -->
+ <div id="paneAjustes" class="pane oculto">
+  <div class="cab"><button id="bCerrarAj" class="pill">‹ Reproduciendo</button><div id="cuenta2" style="flex:1;font-weight:bold;font-size:16px">Configuración</div></div>
+  <div id="cuerpoAj"></div>
+ </div>
+
+ <div id="velo" class="oculto"><div id="caja"></div></div>
+ <div id="toast"></div>
+ <input type="file" id="fUsb" webkitdirectory multiple class="oculto">
+</div></div>
+
+<div id="ayuda">
+ <b>Radio JFV v245 en el navegador.</b> Es el programa completo: reproductor, Canciones, Ajustes, control del celular y la guía de inicio (sale sola la primera vez y suena dentro del reproductor).
+ Las flechas ← → del teclado hacen de botones del volante. La música de ejemplo suena con un sintetizador. Para oír tu música de verdad: <b>Ajustes › Música › Elegir carpeta</b> y escoge una carpeta con MP3 de tu PC o celular.<br>
+ <button id="bReset">Reiniciar como recién instalado</button><button id="bVerGuia">Ver guía otra vez</button>
+</div>
+</div>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const fmt=ms=>{ms=Math.max(0,ms|0);const s=Math.floor(ms/1000);return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")};
+const LS={get(k,d){try{const v=localStorage.getItem("jfv_"+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("jfv_"+k,JSON.stringify(v))}catch(e){}},clear(){try{Object.keys(localStorage).filter(k=>k.startsWith("jfv_")).forEach(k=>localStorage.removeItem(k))}catch(e){}}};
+
+// ---------- escala de la pantalla del radio ----------
+function escalar(){const k=Math.min(window.innerWidth-20,1100)/800;$("escala").style.width=800*k+"px";$("escala").style.height=480*k+"px";$("pantalla").style.transform="scale("+k+")";$("pantalla").style.transformOrigin="top left"}
+addEventListener("resize",escalar);escalar();
+
+// ---------- toast ----------
+let toastT=0;function toast(s){const t=$("toast");t.textContent=s;t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2200)}
+
+// ---------- biblioteca (USB) ----------
+const COLORES=[["#d0601a","#ffb020"],["#2e6fd0","#7ac0ff"],["#8a2ed0","#e07aff"],["#1f9a5a","#7ee0a8"],["#c0304a","#ff8aa0"],["#b08a10","#ffe27a"]];
+const EJEMPLO={"Bachatas":[["Noche en la carretera","Los del Cibao",182],["Amor de colmado","Grupo Yaque",204],["Bachata del puente","Ramón y su Güira",197],["Corazón de aluminio","Los Euro",215],["Lluvia en Santiago","Nelson R.",188]],
+ "Merengue clásico":[["Merengue pa' gozar","La Banda JFV",176],["Tambora y güira","Orquesta Mar",192],["El baile del carro","Los Hermanos Peña",168],["Mañana de domingo","Conjunto Típico",201],["Fiesta en el barrio","Orquesta Sol",184]],
+ "Salsa 90":[["Salsa en la ruta","Combo del Sur",226],["Timbal caliente","Son Caribe",233],["Clave de oro","La Sonora JFV",219],["Pa' la calle","Grupo Caney",241]]};
+let canciones=[],idSig=1;
+function cargarEjemplo(){canciones=[];let i=0;for(const f in EJEMPLO)for(const c of EJEMPLO[f]){canciones.push({id:idSig++,orig:c[0],title:c[0],artist:c[1],folder:f,dur:c[2]*1000,col:COLORES[i%6],cara:(i%3)!=2,seed:i*7+3,src:null,fecha:i});i++}
+ const ed=LS.get("nombres",{});canciones.forEach(c=>{if(ed[c.orig+"|"+c.folder])c.title=ed[c.orig+"|"+c.folder]});
+ const bor=LS.get("borradas",[]);canciones=canciones.filter(c=>!bor.includes(clave(c)))}
+function carpetas(){const m={};canciones.forEach(c=>{(m[c.folder]=m[c.folder]||[]).push(c)});return m}
+function porId(id){return canciones.find(c=>c.id==id)}
+
+// ---------- listas ----------
+let listas=LS.get("listas",{"Favoritas":[]});if(!listas.Favoritas)listas.Favoritas=[];
+function clave(c){return c.folder+"/"+(c.orig||c.title)}
+function guardarListas(){LS.set("listas",listas)}
+function enLista(n,c){return (listas[n]||[]).includes(clave(c))}
+
+// ---------- audio ----------
+let AC=null,master,analyser,filtros=[],audioEl=null,fuenteEl=null;
+const EQF=[60,230,910,3600,14000];let eqG=LS.get("eq",[0,0,0,0,0]);
+function activarAudio(){if(AC){if(AC.state=="suspended")AC.resume();return}
+ try{AC=new (window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=.8;let n=master;
+  EQF.forEach((f,i)=>{const b=AC.createBiquadFilter();b.type=i==0?"lowshelf":i==4?"highshelf":"peaking";b.frequency.value=f;b.gain.value=eqG[i];n.connect(b);n=b;filtros.push(b)});
+  analyser=AC.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.5;n.connect(analyser);analyser.connect(AC.destination);
+  audioEl=new Audio();audioEl.crossOrigin="anonymous";fuenteEl=AC.createMediaElementSource(audioEl);fuenteEl.connect(master);
+  audioEl.addEventListener("ended",()=>alTerminar());
+  audioEl.addEventListener("loadedmetadata",()=>{const c=porId(actualId);if(c&&c.src){c.dur=audioEl.duration*1000;pintarTiempo()}});
+ }catch(e){}}
+addEventListener("pointerdown",activarAudio,{capture:true});
+
+// sintetizador para la musica de ejemplo
+const ESC=[0,2,4,5,7,9,11];let synthT=0,synthPaso=0;
+function nota(f,t,d,tipo,vol){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.type=tipo;o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.0008,t+d);o.connect(g);g.connect(master);o.start(t);o.stop(t+d+.05)}
+function golpe(t,vol,agudo){if(!AC)return;const len=agudo?.05:.12,b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,agudo?6:3);
+ const s=AC.createBufferSource(),g=AC.createGain(),f=AC.createBiquadFilter();f.type=agudo?"highpass":"lowpass";f.frequency.value=agudo?6000:900;s.buffer=b;g.gain.value=vol;s.connect(f);f.connect(g);g.connect(master);s.start(t)}
+function tickSynth(c){if(!AC||!sonando)return;const ahora=AC.currentTime;const base=110*Math.pow(2,(c.seed%5)/12),tempo=.13+(c.seed%3)*.012;
+ while(synthT<ahora+.25){const p=synthPaso%16,comp=Math.floor(synthPaso/16)%4,grado=[0,3,4,3][comp];
+  if(p%4==0)nota(base*Math.pow(2,ESC[grado%7]/12)/2,synthT,.35,"triangle",.32);
+  if(p%2==0)golpe(synthT,.08,true);if(p==0||p==8||p==11)golpe(synthT,.25,false);
+  if((p*(c.seed%4+2))%3!=1){const gi=(grado+[0,2,4,2,5,4,2,0][p%8]+(c.seed%2)*2)%7,oct=p>11?2:1;nota(base*2*oct*Math.pow(2,ESC[gi]/12),synthT,.22,"square",.045)}
+  synthT+=tempo;synthPaso++}}
+
+// ---------- estado del reproductor ----------
+let orden=[],pos=-1,actualId=null,sonando=false,posMs=0,ultimoTick=0,ctxNombre="";
+let modo=LS.get("modo",0),repetir=LS.get("rep",0),efecto=LS.get("efecto",5),autoplay=LS.get("autoplay",true),wifiOn=false;
+const MODOS=["En orden","Aleat. carpeta","Aleat. todo USB"];
+function actual(){return porId(actualId)}
+function mezclar(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function armarOrden(folder,empezarId){const lista=modo==2?canciones:canciones.filter(c=>c.folder==folder);let ids=lista.map(c=>c.id);
+ if(modo>0){ids=mezclar(ids);if(empezarId){ids=ids.filter(i=>i!=empezarId);ids.unshift(empezarId)}}
+ orden=ids;pos=Math.max(0,orden.indexOf(empezarId));ctxNombre=modo==2?"Todo el USB":folder}
+function cargar(id,arrancar){const c=porId(id);if(!c)return;if(historial[historial.length-1]!==id)historial.push(id);if(historial.length>60)historial.shift();actualId=id;posMs=0;synthPaso=0;if(AC)synthT=AC.currentTime+.05;
+ if(audioEl){audioEl.pause();if(c.src){audioEl.src=c.src;audioEl.currentTime=0}}
+ LS.set("ultima",{t:c.title,f:c.folder});pintarCancion();if(arrancar)play();else{sonando=false;pintarPlay()}}
+function play(){if(guiaOn)return;const c=actual();if(!c){if(canciones.length){armarOrden(canciones[0].folder,canciones[0].id);cargar(orden[0],true)}else toast("No hay música. Ajustes › Música");return}
+ activarAudio();if(AC&&AC.state!="running"){AC.resume().then(()=>{}).catch(()=>{});if(AC.state=="suspended")toast("Toca la pantalla para activar el sonido")}
+ sonando=true;if(AC)synthT=Math.max(synthT,AC.currentTime+.03);if(c.src&&audioEl){audioEl.currentTime=posMs/1000;audioEl.play().catch(()=>toast("Toca la pantalla para activar el sonido"))}
+ ultimoTick=performance.now();pintarPlay()}
+function pausa(){sonando=false;if(audioEl)audioEl.pause();pintarPlay()}
+function toggle(){if(guiaOn){guiaPlayPausa();return}sonando?pausa():play()}
+function siguiente(auto){if(guiaOn){guiaSig();return}if(!orden.length)return;
+ if(auto&&repetir==1){posMs=0;synthPaso=0;if(actual().src&&audioEl){audioEl.currentTime=0;audioEl.play()}return}
+ pos=(pos+1)%orden.length;cargar(orden[pos],true)}
+// historial de lo que de verdad sono: "anterior" vuelve a ESA cancion (aunque este en aleatorio)
+let historial=[];
+function anterior(){if(guiaOn){guiaAnt();return}if(!orden.length)return;
+ if(posMs>3000){buscarA(0);toast("Desde el principio");return}   // 1er toque: reinicia; 2do toque: la de atras
+ while(historial.length>=2){historial.pop();const prev=historial[historial.length-1],p=orden.indexOf(prev);if(p>=0){historial.pop();pos=p;cargar(orden[pos],true);return}}
+ pos=(pos-1+orden.length)%orden.length;cargar(orden[pos],true)}
+function alTerminar(){siguiente(true)}
+function buscarA(ms){posMs=ms;synthPaso=0;if(AC)synthT=AC.currentTime+.03;const c=actual();if(c&&c.src&&audioEl)audioEl.currentTime=ms/1000;pintarTiempo()}
+function ciclarModo(){modo=(modo+1)%3;LS.set("modo",modo);const c=actual();if(c)armarOrden(c.folder,c.id);pintarModo();toast(MODOS[modo]);return MODOS[modo]}
+function ciclarRep(){repetir=1-repetir;LS.set("rep",repetir);pintarModo();return repetir?"Repite 1":"Sigue"}
+function toggleFav(){const c=actual();if(!c){toast("Pon una canción primero");return null}const k=clave(c),f=listas.Favoritas,i=f.indexOf(k);if(i>=0)f.splice(i,1);else f.push(k);guardarListas();pintarFav();toast(i>=0?"Quitada de Favoritas":"★ Agregada a Favoritas");return i>=0?"Quitada de Favoritas":"★ Agregada a Favoritas"}
+function ciclarVista(){efecto=efecto==5?6:efecto==6?7:efecto==7?4:5;LS.set("efecto",efecto);const n=nombreVista();toast(n);return n}
+function nombreVista(){return efecto==6?"Disco girando":efecto==7?"Letras":efecto==4?"Sin efectos":"Ecualizador con carátula"}
+
+// ---------- pintar ----------
+function pintarPlay(){$("bPlay").textContent=(guiaOn?!pausado:sonando)?"❚❚":"▶"}
+function pintarModo(){$("bModo").textContent=MODOS[modo];$("bModo").style.color=modo?"var(--ac)":"#fff";$("bRep").textContent=repetir?"Repite 1":"Sigue";$("bRep").style.color=repetir?"var(--ac)":"#fff"}
+function pintarFav(){const c=actual();$("bFav").style.color=c&&enLista("Favoritas",c)?"var(--ac)":"#fff"}
+function pintarCancion(){if(guiaOn)return;const c=actual();$("tit").textContent=c?c.title:"Sonido JFV";$("art").textContent=c?c.artist:"Desliza para cambiar canción";
+ $("fondo").style.background=c&&c.cara?"radial-gradient(circle at 70% 30%,"+c.col[0]+"88,#0d0d14 70%)":"#0d0d14";pintarFav();pintarTiempo()}
+function pintarTiempo(){if(guiaOn)return;const c=actual(),d=c?c.dur:0;$("seek").max=Math.max(1,d|0);if(!arrastra){$("seek").value=posMs|0;$("tCur").textContent=fmt(posMs)}$("tDur").textContent=fmt(d)}
+
+// ---------- dibujo de la caratula / vistas ----------
+const vc=$("viz"),v=vc.getContext("2d");v.scale(2,2);
+const fbins=new Float32Array(1024);let barras=new Array(24).fill(0),techoB=new Array(24).fill(0),pisoB=new Array(24).fill(0),dbAnt=new Array(24).fill(-100),golpeB=new Array(24).fill(0),pico=new Array(24).fill(0),picoVel=new Array(24).fill(0),graveProm=0;
+// colores como en la guia: graves naranja, medios ambar, agudos amarillo claro
+function mezcla(a,b,t){const A=[1,3,5].map(i=>parseInt(a.substr(i,2),16)),B=[1,3,5].map(i=>parseInt(b.substr(i,2),16));return"rgb("+A.map((v,i)=>Math.round(v+(B[i]-v)*t)).join(",")+")"}
+function colBanda(f){return f<.5?mezcla("#d0601a","#ffb020",f/.5):mezcla("#ffb020","#ffd27a",(f-.5)/.5)}
+function colBandaClaro(f,t){const c=colBanda(f).match(/\d+/g).map(Number);return"rgb("+c.map(v=>Math.round(v+(255-v)*t)).join(",")+")"}
+// mismo analisis que el radio (AnalizadorAudio): bandas log 50Hz-14kHz, calibracion por banda, golpes y bombo
+function analizarNiveles(){analyser.getFloatFrequencyData(fbins);const ny=AC.sampleRate/2,N=24;let grave=0;const db=[];
+ for(let i=0;i<N;i++){const f0=50*Math.pow(14000/50,i/N),f1=50*Math.pow(14000/50,(i+1)/N);let lo=Math.floor(f0/ny*1024),hi=Math.ceil(f1/ny*1024);if(lo<1)lo=1;if(hi<=lo)hi=lo+1;let m=0,n=0;for(let k=lo;k<hi&&k<1024;k++){m+=Math.pow(10,fbins[k]/20);n++}m=n?m/n:0;db[i]=20*Math.log10(m+1e-7);if(i<5)grave+=m}
+ const pum=graveProm>0&&grave>graveProm*1.8;graveProm=graveProm==0?grave:graveProm*.94+grave*.06;
+ for(let i=0;i<N;i++){const d=db[i];if(techoB[i]==0&&pisoB[i]==0&&d>-90){techoB[i]=d+6;pisoB[i]=d-30}
+  if(d>techoB[i])techoB[i]=d;else techoB[i]-=.06;if(d<pisoB[i])pisoB[i]=d;else pisoB[i]+=.04;if(techoB[i]-pisoB[i]<24)pisoB[i]=techoB[i]-24;if(techoB[i]-pisoB[i]>50)pisoB[i]=techoB[i]-50;
+  let v=Math.max(0,Math.min(1,(d-pisoB[i])/(techoB[i]+6-pisoB[i])));v=v*v*(3-2*v);if(d<-90)v=0;
+  const sube=d-dbAnt[i];dbAnt[i]=d;if(sube>4)golpeB[i]=Math.max(golpeB[i],Math.min(.2,(sube-4)*.04));if(pum&&i<3)golpeB[i]=Math.max(golpeB[i],.15-i*.04);
+  v=Math.min(1,v+golpeB[i]);golpeB[i]*=.6;barras[i]+=(v-barras[i])*(v>barras[i]?.55:.2)}}
+function rrV(l,t,r,b,k){v.beginPath();v.roundRect(l,t,r-l,b-t,k)}
+function caratula(c,X,Y,S){const g=v.createLinearGradient(X,Y,X+S,Y+S);g.addColorStop(0,c.col[0]);g.addColorStop(1,"#1a1a24");v.fillStyle=g;rrV(X,Y,X+S,Y+S,14);v.fill();
+ v.fillStyle=c.col[1];v.globalAlpha=.9;v.beginPath();v.arc(X+S*.62,Y+S*.42,S*.26,0,7);v.fill();v.globalAlpha=1;v.fillStyle="#0008";v.beginPath();v.arc(X+S*.62,Y+S*.42,S*.05,0,7);v.fill();
+ v.fillStyle="#fff";v.font="bold "+(S*.075|0)+"px system-ui";v.textAlign="left";v.fillText(c.artist.toUpperCase(),X+S*.08,Y+S*.86);v.font=(S*.06|0)+"px system-ui";v.fillStyle="#ffffffb0";v.fillText(c.folder,X+S*.08,Y+S*.93)}
+function dibujarViz(now){v.clearRect(0,0,800,410);const c=actual();
+ if(!c){v.fillStyle="#f4f4f8";v.font="bold 30px system-ui";v.textAlign="center";v.fillText(canciones.length?"Toca ▶ para escuchar":"Buscando música…",400,215);return}
+ // niveles del audio
+ if(analyser&&sonando){analyser.smoothingTimeConstant=.35;analizarNiveles()}
+ else for(let i=0;i<24;i++)barras[i]*=.85;
+ if(!c.cara&&efecto!=6){v.fillStyle="#fff";v.font="bold 30px system-ui";v.textAlign="center";const w=c.title.split(" ");let l1="",ls=[];w.forEach(p=>{if(v.measureText(l1+" "+p).width>600){ls.push(l1);l1=p}else l1=(l1?l1+" ":"")+p});ls.push(l1);ls.forEach((l,i)=>v.fillText(l,400,200+i*38-(ls.length-1)*19))}
+ else if(efecto==6){const R=165,cx=400,cy=200;v.fillStyle="#0a0a0a";v.beginPath();v.arc(cx,cy,R,0,7);v.fill();v.strokeStyle="#ffffff10";for(let r=80;r<R-6;r+=6){v.beginPath();v.arc(cx,cy,r,0,7);v.stroke()}
+  v.save();v.translate(cx,cy);v.rotate(sonando?now/1000*2.4:0);v.beginPath();v.arc(0,0,72,0,7);v.clip();caratula(c,-72,-72,144);v.restore();v.fillStyle="#0d0d14";v.beginPath();v.arc(cx,cy,7,0,7);v.fill()}
+ else{const S=efecto==7?150:340;caratula(c,400-S/2,efecto==7?20:22,S)}
+ if(efecto==5)barrasColgando(c);
+ if(efecto==7){const L=letras(c),k=Math.floor(posMs/3500)%L.length;v.textAlign="center";for(let i=-1;i<=1;i++){const j=(k+i+L.length)%L.length;v.font=(i==0?"bold 34px ":"22px ")+"system-ui";v.fillStyle=i==0?"#fff":"#ffffff60";v.fillText(L[j],400,280+i*48)}}
+}
+// como estaba antes (EqNombreView del radio): nombre ARRIBA, linea y barras que BAJAN hacia abajo, a la derecha
+let velB=new Array(24).fill(0),hB=new Array(24).fill(0);
+function barrasColgando(c){const sc=Math.max(1,800/760),bw=200*sc,x=800-bw-24*sc,y=205-30*sc,ac=getComputedStyle(document.documentElement).getPropertyValue("--ac").trim()||"#ffc107";
+ const ajusta=(t,base,min,maxW)=>{let sz=base;v.font="bold "+sz+"px system-ui";while(sz>min&&v.measureText(t).width>maxW){sz--;v.font="bold "+sz+"px system-ui"}return sz};
+ const corta=(t,sz,maxW)=>{v.font="bold "+sz+"px system-ui";if(v.measureText(t).width<=maxW)return t;while(t.length>1&&v.measureText(t+"...").width>maxW)t=t.slice(0,-1);return t+"..."};
+ let uA=c.artist.toUpperCase(),uC=c.title.toUpperCase();const mA=800-(x+26*sc)-8*sc,mC=800-x-8*sc;const sA=ajusta(uA,22*sc,14*sc,mA);uA=corta(uA,sA,mA);const sC=ajusta(uC,30*sc,17*sc,mC);uC=corta(uC,sC,mC);
+ v.textAlign="left";v.fillStyle="#000c";v.font="bold "+sA+"px system-ui";v.fillText(uA,x+28*sc,y+2);v.font="bold "+sC+"px system-ui";v.fillText(uC,x+2,y+30*sc+2);
+ v.fillStyle="#fff";v.font="bold "+sA+"px system-ui";v.fillText(uA,x+26*sc,y);v.fillStyle=ac;v.font="bold "+sC+"px system-ui";v.fillText(uC,x,y+30*sc);
+ // OSCILOSCOPIO (igual que el radio): una linea brillante que vibra con el sonido, debajo del nombre
+ const bx=x+2,bwid=190*sc,cy0=y+46*sc+26*sc,nb=24;
+ for(let i=0;i<nb;i++){velB[i]+=((sonando?barras[i]:0)-hB[i])*.28;velB[i]*=.6;hB[i]+=velB[i];if(hB[i]<0){hB[i]=0;velB[i]=0}if(hB[i]>1){hB[i]=1;velB[i]=0}}
+ const grupo=[0,0,0,0];for(let g=0;g<4;g++)for(let i=g*6;i<(g+1)*6;i++)grupo[g]=Math.max(grupo[g],hB[i]);
+ if(sonando)faseO+=.12;const amp=16*sc;v.lineCap="round";v.lineJoin="round";
+ for(let capa=1;capa>=0;capa--){v.beginPath();const k=capa?.6:1;for(let p=0;p<=90;p++){const xx=p/90;let yv=0;for(let hm=1;hm<=4;hm++)yv+=Math.sin(xx*Math.PI*2*(hm*2+1)+faseO*hm+capa)*grupo[hm-1]/hm;yv*=Math.sin(xx*Math.PI)*amp*k;p?v.lineTo(bx+xx*bwid,cy0+yv):v.moveTo(bx,cy0+yv)}
+  if(capa){v.lineWidth=1.6*sc;v.strokeStyle="#ffffff70";v.stroke()}else{v.strokeStyle=ac;v.globalAlpha=.2;v.lineWidth=7*sc;v.stroke();v.globalAlpha=.4;v.lineWidth=3.5*sc;v.stroke();v.globalAlpha=1;v.lineWidth=2.2*sc;v.stroke()}}}
+let faseO=0;
+function letras(c){const p=c.title.split(" ");return["♪ "+c.title+" ♪","Suena en el radio JFV",p[0]+" en la carretera","Toda la noche "+p[p.length-1].toLowerCase(),"Con "+c.artist,"♪ ♪ ♪"]}
+
+// ---------- bucle ----------
+let arrastra=false;
+function bucle(now){const c=actual();if(sonando&&c&&!guiaOn){if(c.src){posMs=audioEl.currentTime*1000}else{posMs+=Math.min(200,now-ultimoTick);tickSynth(c);if(posMs>=c.dur){alTerminar()}}pintarTiempo()}
+ ultimoTick=now;dibujarViz(now);if(guiaOn)frameGuia(now);requestAnimationFrame(bucle)}
+
+// ---------- controles ----------
+$("bPlay").onclick=toggle;$("bNext").onclick=()=>siguiente(false);$("bPrev").onclick=anterior;
+$("bModo").onclick=ciclarModo;$("bRep").onclick=()=>toast(ciclarRep());
+$("bFav").onclick=toggleFav;$("bVista").onclick=ciclarVista;$("bEq").onclick=abrirEq;
+$("bMasLista").onclick=()=>{const c=actual();if(!c){toast("Pon una canción primero");return}elegirLista(c)};
+$("bBorrar").onclick=()=>{const c=actual();if(!c)return;confirmar("¿Borrar «"+c.title+"» de la memoria USB?",()=>borrarCancion(c))};
+$("seek").oninput=()=>{arrastra=true;$("tCur").textContent=fmt(+$("seek").value)};
+$("seek").onchange=()=>{arrastra=false;if(guiaOn)guiaIrA(+$("seek").value);else buscarA(+$("seek").value)};
+// deslizar para cambiar cancion
+let dx0=null,dy0=0,t0=0,ultDesl=0;$("viz").addEventListener("pointerdown",e=>{dx0=e.clientX;dy0=e.clientY;t0=performance.now()});$("viz").addEventListener("pointerup",e=>{if(dx0==null)return;const d=e.clientX-dx0,dy=e.clientY-dy0,ms=performance.now()-t0,r=$("viz").getBoundingClientRect(),dd=d/r.width*800;dx0=null;const n=performance.now();
+ // menos sensible: casi un tercio de la pantalla, derecho y rapido
+ if(Math.abs(dd)>240&&Math.abs(d)>Math.abs(dy)*2.5&&Math.abs(dd)/Math.max(1,ms)>.7&&n-ultDesl>900){ultDesl=n;d<0?siguiente(false):anterior()}});
+$("bCanc").onclick=()=>mostrarPane(1);$("bAjustes").onclick=()=>{mostrarPane(2);menuAjustes()};
+$("bVolver").onclick=atrasLista;$("bCerrarAj").onclick=()=>{if(enSeccion)menuAjustes();else mostrarPane(0)};
+function mostrarPane(p){$("paneRep").classList.toggle("oculto",p!=0);$("paneLista").classList.toggle("oculto",p!=1);$("paneAjustes").classList.toggle("oculto",p!=2);if(p==1)pintarLista()}
+
+// ---------- canciones ----------
+let tab=0,carpAbierta=null,listaAbierta=null;
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>{tab=+b.dataset.t;carpAbierta=listaAbierta=null;$("etBus").value="";pintarLista()});
+$("etBus").oninput=pintarLista;$("bLimpiar").onclick=()=>{$("etBus").value="";pintarLista()};
+$("bVoz").onclick=buscarPorVoz;
+function buscarPorVoz(){const R=window.SpeechRecognition||window.webkitSpeechRecognition;if(!R){toast("Este navegador no tiene búsqueda por voz");$("etBus").focus();return}
+ try{const r=new R();r.lang="es-DO";r.onresult=e=>{$("etBus").value=e.results[0][0].transcript;pintarLista()};r.onerror=()=>toast("No se escuchó bien");r.start();toast("🎤 Habla ahora…")}catch(e){toast("No se pudo usar el micrófono")}}
+function atrasLista(){if(carpAbierta||listaAbierta){carpAbierta=listaAbierta=null;pintarLista()}else mostrarPane(0)}
+function fila(ico,col,t1,t2,clic,largo,son){const d=document.createElement("div");d.className="fila"+(son?" sonando":"");d.innerHTML='<div class="ico" style="background:'+col+'">'+ico+'</div><div class="tx"><div class="t1"></div><div class="t2"></div></div>';d.querySelector(".t1").textContent=t1;d.querySelector(".t2").textContent=t2;d.onclick=clic;
+ if(largo){let tm;d.addEventListener("pointerdown",()=>tm=setTimeout(()=>{tm=null;largo()},550));d.addEventListener("pointerup",()=>clearTimeout(tm));d.addEventListener("pointerleave",()=>clearTimeout(tm));d.oncontextmenu=e=>{e.preventDefault();largo()}}
+ $("lista").appendChild(d)}
+function filaCancion(c,contexto){fila(c.cara?"♪":"♫",c.cara?c.col[1]:"#3a3a48",c.title,c.artist+" · "+fmt(c.dur),()=>{tocarDesde(c,contexto)},()=>opcionesCancion(c),c.id==actualId)}
+function tocarDesde(c,contexto){if(guiaOn)cerrarGuia(true);if(contexto&&contexto.lista){orden=contexto.ids;pos=orden.indexOf(c.id);ctxNombre=contexto.lista}else{modo=0;LS.set("modo",0);pintarModo();armarOrden(c.folder,c.id)}cargar(c.id,true);mostrarPane(0)}
+function pintarLista(){const L=$("lista");L.innerHTML="";const q=$("etBus").value.trim().toLowerCase(),cs=carpetas();
+ $("bReproCarp").classList.toggle("oculto",!(carpAbierta||listaAbierta));$("bAleatCarp").classList.toggle("oculto",!carpAbierta);
+ document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("act",+b.dataset.t==tab));
+ if(q){const r=canciones.filter(c=>(c.title+" "+c.artist+" "+c.folder).toLowerCase().includes(q));$("cuenta").textContent=r.length+" resultados";r.forEach(c=>filaCancion(c));if(!r.length)L.innerHTML='<div class="vacio">No se encontró «'+q.replace(/</g,"")+'»</div>';return}
+ if(carpAbierta){const r=cs[carpAbierta]||[];$("cuenta").textContent=carpAbierta+" · "+r.length;r.forEach(c=>filaCancion(c));return}
+ if(listaAbierta){const ids=(listas[listaAbierta]||[]).map(k=>canciones.find(c=>clave(c)==k)).filter(Boolean);$("cuenta").textContent=listaAbierta+" · "+ids.length;ids.forEach(c=>filaCancion(c,{lista:listaAbierta,ids:ids.map(c=>c.id)}));if(!ids.length)L.innerHTML='<div class="vacio">Lista vacía. Toca «+ Lista» mientras suena una canción.</div>';return}
+ if(tab==0){const ks=Object.keys(cs);$("cuenta").textContent=ks.length+" carpetas · "+canciones.length+" canciones";ks.forEach((f,i)=>fila("▣",COLORES[i%6][1],f,cs[f].length+" canciones",()=>{carpAbierta=f;pintarLista()}));if(!ks.length)L.innerHTML='<div class="vacio">No hay música. Ajustes › Música › Detectar música del USB</div>'}
+ else if(tab==1){const ks=Object.keys(listas);$("cuenta").textContent=ks.length+" listas";ks.forEach(n=>fila(n=="Favoritas"?"★":"≡",n=="Favoritas"?"#ffb020":"#7ac0ff",n,listas[n].length+" canciones",()=>{listaAbierta=n;pintarLista()},n=="Favoritas"?null:()=>confirmar("¿Borrar la lista «"+n+"»?",()=>{delete listas[n];guardarListas();pintarLista()})));
+  fila("+","#2e2614","Nueva lista","Crea una lista vacía",()=>pedirTexto("Nombre de la lista","",n=>{if(n&&!listas[n]){listas[n]=[];guardarListas();pintarLista()}}))}
+ else{$("cuenta").textContent="Videos";L.innerHTML='<div class="vacio">No hay videos en la memoria USB.</div>'}}
+$("bReproCarp").onclick=()=>{if(carpAbierta){const c=(carpetas()[carpAbierta]||[])[0];if(c)tocarDesde(c)}else if(listaAbierta){const ids=(listas[listaAbierta]||[]).map(k=>canciones.find(c=>clave(c)==k)).filter(Boolean);if(ids[0])tocarDesde(ids[0],{lista:listaAbierta,ids:ids.map(c=>c.id)})}};
+$("bAleatCarp").onclick=()=>{const r=carpetas()[carpAbierta]||[];if(!r.length)return;modo=1;LS.set("modo",1);pintarModo();const c=r[Math.random()*r.length|0];armarOrden(c.folder,c.id);cargar(c.id,true);mostrarPane(0)};
+function opcionesCancion(c){modal('<h2></h2><div class="opc" style="flex-direction:column"><button id="o1">+ Agregar a lista</button><button id="o2">Editar nombre</button><button id="o3">Borrar del USB</button></div><div class="acc"><button id="oc">Cerrar</button></div>');$("caja").querySelector("h2").textContent=c.title;
+ $("o1").onclick=()=>{cerrarModal();elegirLista(c)};$("o2").onclick=()=>{cerrarModal();pedirTexto("Nuevo nombre",c.title,n=>{if(n){const ed=LS.get("nombres",{});ed[(c.orig||c.title)+"|"+c.folder]=n;LS.set("nombres",ed);c.title=n;pintarLista();pintarCancion()}})};
+ $("o3").onclick=()=>{cerrarModal();confirmar("¿Borrar «"+c.title+"» de la memoria USB?",()=>borrarCancion(c))};$("oc").onclick=cerrarModal}
+function borrarCancion(c){const b=LS.get("borradas",[]);b.push(clave(c));LS.set("borradas",b);const era=c.id==actualId;canciones=canciones.filter(x=>x!==c);orden=orden.filter(i=>i!=c.id);if(era){if(orden.length){pos=Math.min(pos,orden.length-1);cargar(orden[pos],sonando)}else{actualId=null;pausa();pintarCancion()}}toast("Borrada");pintarLista()}
+function elegirLista(c){const ks=Object.keys(listas);modal('<h2>Agregar a una lista</h2><div class="opc" id="ol"></div><input type="text" id="nl" placeholder="O escribe una lista nueva"><div class="acc"><button id="lc">Cancelar</button><button id="lo" class="si">Agregar</button></div>');
+ ks.forEach(n=>{const b=document.createElement("button");b.textContent=(enLista(n,c)?"✓ ":"")+n;b.onclick=()=>{if(!enLista(n,c))listas[n].push(clave(c));guardarListas();pintarFav();cerrarModal();toast("Agregada a "+n)};$("ol").appendChild(b)});
+ $("lc").onclick=cerrarModal;$("lo").onclick=()=>{const n=$("nl").value.trim();if(!n)return;listas[n]=listas[n]||[];if(!enLista(n,c))listas[n].push(clave(c));guardarListas();cerrarModal();toast("Agregada a "+n)}}
+
+// ---------- modal ----------
+function modal(h){$("caja").innerHTML=h;$("velo").classList.remove("oculto")}
+function cerrarModal(){$("velo").classList.add("oculto")}
+function confirmar(t,si){modal('<h2></h2><div class="acc"><button id="cn">No</button><button id="cs" class="si">Sí</button></div>');$("caja").querySelector("h2").textContent=t;$("cn").onclick=cerrarModal;$("cs").onclick=()=>{cerrarModal();si()}}
+function pedirTexto(t,val,ok){modal('<h2></h2><input type="text" id="pt"><div class="acc"><button id="pc">Cancelar</button><button id="po" class="si">Guardar</button></div>');$("caja").querySelector("h2").textContent=t;$("pt").value=val;$("pt").focus();$("pc").onclick=cerrarModal;$("po").onclick=()=>{cerrarModal();ok($("pt").value.trim())}}
+function abrirEq(){if(!actual()){toast("Pon una canción primero para usar el ecualizador");return}activarAudio();
+ modal('<h2>Ecualizador</h2><div class="eqf" id="eqf"></div><div class="acc"><button id="er">Plano</button><button id="ec" class="si">Listo</button></div>');
+ EQF.forEach((f,i)=>{const d=document.createElement("div");d.innerHTML='<input type="range" min="-12" max="12" step="1"><span>'+(f>=1000?f/1000+"k":f)+'</span>';const r=d.querySelector("input");r.value=eqG[i];r.oninput=()=>{eqG[i]=+r.value;if(filtros[i])filtros[i].gain.value=eqG[i];LS.set("eq",eqG)};$("eqf").appendChild(d)});
+ $("er").onclick=()=>{eqG=[0,0,0,0,0];filtros.forEach(b=>b.gain.value=0);LS.set("eq",eqG);cerrarModal();abrirEq()};$("ec").onclick=cerrarModal}
+
+// ---------- ajustes ----------
+let enSeccion=false;
+const MENU=[["♪","Música","USB, carpeta y orden","mus"],["▣","Carátulas","Buscar y descargar carátulas","car"],["◉","Apariencia","Vista, ecualizador y colores","apa"],["▶","Reproducción","Auto-reproducir al encender","rep"],["≋","Control del celular","Controla el radio por WiFi","wifi"],["?","Ver guía de inicio","Repasa todo lo que hace el radio","guia"]];
+function menuAjustes(){enSeccion=false;$("cuenta2").textContent="Configuración";$("bCerrarAj").textContent="‹ Reproduciendo";const B=$("cuerpoAj");B.innerHTML="";
+ MENU.forEach(m=>{const d=document.createElement("div");d.className="menuF";d.innerHTML='<div class="ic2">'+m[0]+'</div><div><div class="t1">'+m[1]+'</div><div class="t2">'+m[2]+'</div></div>';d.onclick=()=>m[3]=="guia"?(mostrarPane(0),mostrarGuia()):seccion(m[3],m[1]);B.appendChild(d)});
+ B.insertAdjacentHTML("beforeend",'<div id="version">v245</div>')}
+function seccion(id,titulo){enSeccion=true;$("cuenta2").textContent=titulo;$("bCerrarAj").textContent="‹ Menú";const B=$("cuerpoAj");
+ if(id=="mus"){B.innerHTML='<div class="sec"><h3>MEMORIA USB</h3><button class="grande" id="sDet">Detectar música del USB</button><div class="nota" id="sDetT">'+canciones.length+' canciones en el USB</div><h3>VINCULAR CARPETA</h3><button class="sec2" id="sElegir">Elegir carpeta (tu música real)</button><div class="nota">Solo mostrará esa carpeta. En el navegador puedes escoger una carpeta con MP3 de tu PC.</div><h3>ORDENAR POR</h3><div class="opc"><button data-o="t">Nombre</button><button data-o="a">Artista</button><button data-o="f">Fecha</button></div></div>';
+  $("sDet").onclick=()=>detectarUsb(n=>{$("sDetT").textContent="USB: "+n+" canciones (solo memoria USB)"});$("sElegir").onclick=()=>$("fUsb").click();
+  B.querySelectorAll("[data-o]").forEach(b=>b.onclick=()=>{const o=b.dataset.o;canciones.sort((p,q)=>o=="f"?p.fecha-q.fecha:(o=="a"?p.artist:p.title).localeCompare(o=="a"?q.artist:q.title));toast("Ordenado por "+b.textContent)})}
+ if(id=="car"){B.innerHTML='<div class="sec"><div class="chk">Buscar carátulas solo (con internet)<input type="checkbox" checked></div><div class="chk">Usar carátula guardada en el archivo<input type="checkbox" checked></div><h3>CALIDAD</h3><div class="opc"><button>Normal</button><button class="act">Alta</button><button>Máxima</button></div><button class="grande" id="sDesc">Descargar carátulas que faltan</button><div class="nota" id="sProg"></div></div>';
+  B.querySelectorAll(".opc button").forEach(b=>b.onclick=()=>{B.querySelectorAll(".opc button").forEach(x=>x.classList.remove("act"));b.classList.add("act")});
+  $("sDesc").onclick=()=>{const falt=canciones.filter(c=>!c.cara);if(!falt.length){$("sProg").textContent="Todas las canciones tienen carátula.";return}let i=0;const t=setInterval(()=>{falt[i].cara=true;i++;$("sProg").textContent="Descargando "+i+" de "+falt.length+"…";if(i>=falt.length){clearInterval(t);$("sProg").textContent="Listo: "+falt.length+" carátulas nuevas";pintarCancion()}},350)}}
+ if(id=="apa"){B.innerHTML='<div class="sec"><h3>VISTA DE LA PANTALLA</h3><div class="opc" id="sVis"></div><div class="chk">Ecualizador fino (barras por instrumento)<input type="checkbox" checked></div><h3>COLOR</h3><div class="opc" id="sCol"></div></div>';
+  [[5,"Barras con carátula"],[6,"Disco girando"],[7,"Letras"],[4,"Sin efectos"]].forEach(o=>{const b=document.createElement("button");b.textContent=o[1];b.className=efecto==o[0]?"act":"";b.onclick=()=>{efecto=o[0];LS.set("efecto",efecto);seccion("apa",titulo)};$("sVis").appendChild(b)});
+  ["#ffb020","#4ea8ff","#4ecb7a","#ff5a6e","#c07aff"].forEach(col=>{const b=document.createElement("button");b.style.background=col;b.style.width="48px";b.onclick=()=>{document.documentElement.style.setProperty("--ac",col);LS.set("color",col)};$("sCol").appendChild(b)})}
+ if(id=="rep"){B.innerHTML='<div class="sec"><div class="chk">Auto-reproducir al encender el radio<input type="checkbox" id="sAuto"></div><div class="nota">Al encender, sigue con la última canción donde se quedó.</div><h3>MODO</h3><div class="opc" id="sMod"></div><h3>AL TERMINAR UNA CANCIÓN</h3><div class="opc" id="sRep"></div></div>';
+  $("sAuto").checked=autoplay;$("sAuto").onchange=()=>{autoplay=$("sAuto").checked;LS.set("autoplay",autoplay)};
+  MODOS.forEach((m,i)=>{const b=document.createElement("button");b.textContent=m;b.className=modo==i?"act":"";b.onclick=()=>{modo=(i+2)%3;ciclarModo();seccion("rep",titulo)};$("sMod").appendChild(b)});
+  ["Sigue con la próxima","Repite la misma"].forEach((m,i)=>{const b=document.createElement("button");b.textContent=m;b.className=repetir==i?"act":"";b.onclick=()=>{repetir=i;LS.set("rep",i);pintarModo();seccion("rep",titulo)};$("sRep").appendChild(b)})}
+ if(id=="wifi"){B.innerHTML='<div class="sec"><div class="chk">Encender el control solo al prender<input type="checkbox" id="sWa"></div><button class="grande" id="sWb"></button><div class="nota" id="sWt"></div><canvas id="qr" width="180" height="180" style="display:none;background:#fff;border-radius:10px;margin:6px auto"></canvas></div>';
+  $("sWa").checked=LS.get("wifiAuto",false);$("sWa").onchange=()=>LS.set("wifiAuto",$("sWa").checked);const pw=()=>{$("sWb").textContent=wifiOn?"Apagar control del celular":"Encender control del celular";$("sWt").textContent=wifiOn?"Abre en el celular: http://192.168.43.120:8080  (o escanea el QR). No gasta datos.":"Prende el hotspot del celular, conecta el radio a esa red y enciende el control.";$("qr").style.display=wifiOn?"block":"none";if(wifiOn)dibujarQr($("qr"))};
+  $("sWb").onclick=()=>{wifiOn=!wifiOn;pw()};pw()}
+}
+function dibujarQr(cv){const g=cv.getContext("2d"),n=25,s=180/(n+4);g.fillStyle="#fff";g.fillRect(0,0,180,180);g.fillStyle="#111";let r=12345;const rnd=()=>(r=(r*16807)%2147483647)/2147483647;
+ for(let y=0;y<n;y++)for(let x2=0;x2<n;x2++){const ojo=(x2<7&&y<7)||(x2>n-8&&y<7)||(x2<7&&y>n-8);if(ojo){const ox=x2<7?0:n-7,oy=y<7?0:n-7,a=x2-ox,b=y-oy;if(a==0||a==6||b==0||b==6||(a>1&&a<5&&b>1&&b<5))g.fillRect((x2+2)*s,(y+2)*s,s,s)}else if(rnd()>.55)g.fillRect((x2+2)*s,(y+2)*s,s,s)}}
+function verControl(){wifiOn=true;modal('<h2>Control del celular encendido</h2><div class="nota">Abre en el celular <b style="color:var(--ac)">http://192.168.43.120:8080</b> o escanea el QR.</div><canvas id="qr2" width="180" height="180" style="display:block;margin:8px auto;border-radius:10px"></canvas><div class="acc"><button id="qc" class="si">OK</button></div>');dibujarQr($("qr2"));$("qc").onclick=cerrarModal}
+
+// ---------- detectar USB / carpeta real ----------
+function detectarUsb(fin){toast("Buscando la memoria USB…");setTimeout(()=>{if(!canciones.length||!canciones.some(c=>c.src))cargarEjemplo();if(!actual()&&canciones.length){armarOrden(canciones[0].folder,canciones[0].id);cargar(orden[0],false)}if(fin)fin(canciones.length);toast("USB: "+canciones.length+" canciones")},1500)}
+$("fUsb").onchange=()=>{const fs=[...$("fUsb").files].filter(f=>/\.(mp3|m4a|ogg|wav|flac|aac)$/i.test(f.name));if(!fs.length){toast("No hay música en esa carpeta");return}
+ pausa();canciones=fs.map((f,i)=>{const p=(f.webkitRelativePath||f.name).split("/");const nom=f.name.replace(/\.[^.]+$/,"").replace(/[_]+/g," ");const m=nom.split(" - ");return{id:idSig++,title:(m[1]||m[0]).trim(),artist:m[1]?m[0].trim():"Desconocido",folder:p.length>1?p[p.length-2]:"Música",dur:0,col:COLORES[i%6],cara:true,seed:i,src:URL.createObjectURL(f),fecha:f.lastModified}});
+ armarOrden(canciones[0].folder,canciones[0].id);cargar(orden[0],false);toast("Carpeta vinculada: "+canciones.length+" canciones");if(enSeccion)seccion("mus","Música")};
+
+// ======================================================================
+// GUIA DE INICIO: suena DENTRO del reproductor, como si fuera una cancion
+// ======================================================================
+const gc=$("guia"),x=gc.getContext("2d");const K=410/480,OX=(800-800*K)/2;x.scale(2,2);
+const VW=800,PASOS=9,DUR=9000,AMB='#ffb020';
+let guiaOn=false,acabada=false,paso=0,inicio=0,anim=0,ultimoG=0,pausado=false,pausaHasta=0,gSinAuto=false;
+let btnTerm=[0,0,0,0],hits=[],aviso=null,avisoDesde=0,modoReal=null,repReal=null,toco=false,btnSig=[0,0,0,0];
+const LABEL=["BIENVENIDO","PASO 1 DE 7","PASO 2 DE 7","PASO 3 DE 7","PASO 4 DE 7","PASO 5 DE 7","PASO 6 DE 7","PASO 7 DE 7","LISTO"];
+const TIT=[["Tu música,","como debe sonar"],["Conecta tu","memoria USB"],["Escoge cómo","suena"],["Encuentra","cualquier canción"],["Guarda tus","favoritas"],["Ponle","efectos"],["Carátulas","automáticas"],["Controla desde","el celular"],["¡Todo listo!"]];
+const TXT=["En menos de dos minutos te enseñamos todo lo que hace tu radio.","El radio busca la música solo. Si no aparece:","","Toca Canciones, arriba a la derecha.","","","Con internet, el radio busca las carátulas solo.","","Esta guía no vuelve a salir sola. Para verla de nuevo:"];
+const LISTA=[[],["Ajustes > Música","Toca *Detectar música del USB*","O elige la carpeta exacta"],["*En orden*, *Aleat. carpeta* o *todo USB*","*Sigue* con la próxima o *Repite 1*","Abajo, a los lados del play"],["*Carpetas*: tal como están en el USB","*Listas*: las que tú armas","*Buscar* escribiendo o *por voz*"],["*★* marca la canción que suena","*+ Lista* la agrega a una lista","Mantén presionada para más opciones"],["*◉ Vista*: barras, disco o letras","Las barras bailan con cada instrumento","*EQ*: ajusta graves y agudos"],["Ajustes > *Carátulas*","Toca *Descargar carátulas*","Calidad *Normal*, *Alta* o *Máxima*"],["Prende el *hotspot* del celular","Conecta el radio a esa red WiFi","Escanea el *QR* con el celular"],["Ajustes > *Ver guía de inicio*"]];
+const NOTA=["","","Siempre arranca en orden, con la siguiente pista.","Desliza la carátula para cambiar de canción.","Las favoritas quedan guardadas en Listas.","","También las buscas desde el celular.","No gasta datos. Cambias canciones, volumen y listas.",""];
+
+const PN=["Bienvenido","Paso 1 de 7 · Memoria USB","Paso 2 de 7 · Cómo suena","Paso 3 de 7 · Canciones y búsqueda","Paso 4 de 7 · Favoritas y listas","Paso 5 de 7 · Vistas y ecualizador","Paso 6 de 7 · Carátulas","Paso 7 de 7 · Control del celular","Todo listo"];
+function mostrarGuia(){if(guiaOn)return;if(sonando)pausa();guiaOn=true;acabada=false;gSinAuto=false;pausado=false;modoReal=repReal=null;ir(0);gc.classList.remove("oculto");$("bVista").classList.add("oculto");
+ $("tit").textContent="Guía de inicio";$("seek").max=PASOS*DUR;$("tDur").textContent=fmt(PASOS*DUR);pintarPlay()}
+function cerrarGuia(sinAuto){if(!guiaOn)return;guiaOn=false;acabada=true;LS.set("guiaVista",true);gc.classList.add("oculto");$("bVista").classList.remove("oculto");pintarCancion();pintarPlay();
+ if(!(sinAuto||gSinAuto)){// AUTO PLAY al terminar la guia (espera la musica del USB si todavia carga)
+  let n=0;const intento=()=>{if(guiaOn||sonando)return;if(canciones.length){play();toast("▶ Sonando");return}if(++n<30)setTimeout(intento,1000)};setTimeout(intento,350)}}
+function terminar(sinAuto){if(acabada)return;cerrarGuia(sinAuto)}
+function ir(n){if(n<0)n=0;if(n>=PASOS){terminar();return}paso=n;inicio=anim=performance.now();aviso=null;toco=false;pausaHasta=0}
+function guiaPlayPausa(){pausado=!pausado;pausaHasta=0;pintarPlay()}
+function guiaSig(){if(paso<PASOS-1)ir(paso+1)}
+function guiaAnt(){if(performance.now()-inicio>2500||paso==0)ir(paso);else ir(paso-1)}
+function guiaIrA(ms){const n=Math.min(PASOS-1,Math.floor(ms/DUR));ir(n);inicio=performance.now()-(ms-n*DUR)}
+function avisar(s){aviso=s;avisoDesde=performance.now()}
+function accion(q){
+ if(q=="modo")return ciclarModo();
+ if(q=="repetir")return ciclarRep();
+ if(q=="usb"){detectarUsb(n=>avisar(n>0?"Listo: "+n+" canciones en el USB":"No encontré música en el USB"));return"Buscando música en el USB…"}
+ if(q=="carpeta"){gSinAuto=true;terminar(true);mostrarPane(2);seccion("mus","Música");return null}
+ if(q=="canciones"||q=="voz"){gSinAuto=true;terminar(true);mostrarPane(1);if(q=="voz")buscarPorVoz();return null}
+ if(q=="fav")return actual()?toggleFav():"Pon una canción y toca ★";
+ if(q=="lista")return actual()?"Toca + Lista abajo, junto a ★":"Pon una canción y toca + Lista";
+ if(q=="vista")return"Vista: "+ciclarVista().toLowerCase();
+ if(q=="eq"){if(!actual())return"Pon una canción para usar el EQ";if(!pausado)guiaPlayPausa();abrirEq();return null}
+ if(q=="caratulas"){gSinAuto=true;terminar(true);mostrarPane(2);seccion("car","Carátulas");return null}
+ if(q=="wifi"){verControl();return"Control del celular encendido"}
+ return null}
+function hacer(q){toco=true;pausaHasta=performance.now()+(q=="wifi"?12000:7000);const r=accion(q);if(r==null)return;if(q=="modo")modoReal=r;if(q=="repetir")repReal=r;avisar(r)}
+function zona(l,t,r,b,q){hits.push([l,t,r,b,q])}
+const dentro=(px,py,r,m=0)=>px>=r[0]-m&&px<=r[2]+m&&py>=r[1]-m&&py<=r[3]+m;
+gc.addEventListener("click",e=>{const b=gc.getBoundingClientRect(),px=((e.clientX-b.left)/b.width*800-OX)/K,py=(e.clientY-b.top)/b.height*410/K;
+ if(dentro(px,py,btnTerm)){terminar();return}
+ if(paso==PASOS-1&&dentro(px,py,btnSig)){terminar();return}
+ for(let i=hits.length-1;i>=0;i--){const h=hits[i];if(dentro(px,py,h,10)){if(h[4]=="escuchar")terminar();else if(h[4]=="pausa"){guiaPlayPausa();toco=true;avisar(pausado?"Guía en pausa · así pausas la música":"Sigue sonando")}else hacer(h[4]);return}}
+ pausaHasta=performance.now()+6000});
+function rr(l,t,r,b,k){x.beginPath();x.roundRect(l,t,r-l,b-t,k)}
+function A(c,a){x.globalAlpha=a;x.fillStyle=c;x.strokeStyle=c}
+function txt(s,X,Y,sz,c,b,al){x.font=(b?"bold ":"")+sz+"px system-ui,Segoe UI,Roboto,sans-serif";x.fillStyle=c;x.textAlign=al||"left";x.fillText(s,X,Y)}
+function envolver(s,X,Y,w,h,sz,c){x.font=sz+"px system-ui,sans-serif";let l="";for(const p of s.split(" ")){const t=l?l+" "+p:p;if(x.measureText(t).width>w&&l){txt(l,X,Y,sz,c);Y+=h;l=p}else l=t}if(l){txt(l,X,Y,sz,c);Y+=h}return Y}
+function marcada(s,X,Y){s.split("*").forEach((p,i)=>{const m=i%2;x.font=(m?"bold ":"")+"16px system-ui,sans-serif";x.fillStyle=m?AMB:"#e4e4ec";x.textAlign="left";x.fillText(p,X,Y);X+=x.measureText(p).width})}
+function toque(X,Y,t){const c=(t%1600)/1600;x.globalAlpha=1-c;x.strokeStyle="#fff";x.lineWidth=3;x.beginPath();x.arc(X,Y,10+30*c,0,7);x.stroke();x.globalAlpha=.85;x.fillStyle="#fff";x.beginPath();x.arc(X,Y,9,0,7);x.fill();x.globalAlpha=1}
+function tarjeta(l,t,r,b){x.fillStyle="#1c1c26";rr(l,t,r,b,18);x.fill();x.strokeStyle="#2a2a38";x.lineWidth=1;x.stroke()}
+function disco(cx,cy,t){const R=140;zona(cx-R,cy-R,cx+R,cy+R,"pausa");x.fillStyle="#0a0a0a";x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+ x.strokeStyle="rgba(255,255,255,.08)";for(let r=70;r<R-8;r+=7){x.beginPath();x.arc(cx,cy,r,0,7);x.stroke()}
+ x.save();x.translate(cx,cy);x.rotate(t/1000*120*Math.PI/180);x.strokeStyle="rgba(255,255,255,.19)";x.lineWidth=10;x.lineCap="round";x.beginPath();x.arc(0,0,118,200*Math.PI/180,250*Math.PI/180);x.stroke();
+ x.fillStyle=AMB;x.beginPath();x.arc(0,0,56,0,7);x.fill();x.fillStyle="#d0601a";x.beginPath();x.moveTo(0,0);x.arc(0,0,56,0,Math.PI);x.fill();x.fillStyle=AMB;x.beginPath();x.arc(0,0,40,0,7);x.fill();txt("JFV",0,-18,14,"#1a1a1a",1,"center");x.restore();
+ x.fillStyle="#08080c";x.beginPath();x.arc(cx,cy,7,0,7);x.fill();
+ for(let i=0;i<3;i++){const f=(t/1400+i/3)%1;x.globalAlpha=.35*(1-f);x.strokeStyle=AMB;x.lineWidth=2;x.beginPath();x.arc(cx,cy,R+6+f*40,0,7);x.stroke()}x.globalAlpha=1}
+function usb(cx,cy,t){const l=cx-165,tp=cy-110,r=cx+165,b=cy+120;tarjeta(l,tp,r,b);
+ txt("MÚSICA",l+20,tp+30,12,AMB,1);txt("Vincular carpeta de música",l+20,tp+56,16,"#f4f4f8",1);txt("Solo mostrará esa carpeta",l+20,tp+76,12,"#8b8b9a");
+ x.fillStyle="#1f1a0a";rr(l+20,tp+92,r-20,tp+130,10);x.fill();x.strokeStyle="rgba(255,176,32,.4)";x.stroke();txt("Elegir carpeta",cx,tp+116,14,AMB,1,"center");
+ zona(l+20,tp+92,r-20,tp+130,"carpeta");zona(l+14,tp+138,r-14,tp+196,"usb");
+ const k=((t%1600)/1600<.18)?4:0,lat=Math.sin(t/300)*.5+.5;x.globalAlpha=.25+.35*lat;x.fillStyle=AMB;rr(l+14,tp+138,r-14,tp+196,14);x.fill();x.globalAlpha=1;
+ rr(l+20+k,tp+144+k,r-20-k,tp+190-k,10);x.fill();txt("Detectar música del USB",cx,tp+172,15,"#1a1a1a",1,"center");
+ if(t>1800&&!toco){x.globalAlpha=Math.min(1,(t-1800)/500);txt("Listo: música del USB cargada",cx,tp+216,13,"#4ecb7a",0,"center");x.globalAlpha=1}
+ toque(r-32,tp+182,t)}
+function tri(X,Y,d){x.beginPath();x.moveTo(X-7*d,Y-9);x.lineTo(X+5*d,Y);x.lineTo(X-7*d,Y+9);x.fill();x.fillRect(d>0?X+6:X-9,Y-9,3,18)}
+function modos(cx,cy,t){const l=cx-180,tp=cy-46,r=cx+160,b=cy+46;tarjeta(l,tp,r,b);const m=Math.floor(t/1600)%3,bx=l+12,w1=120,lat=Math.sin(t/300)*.5+.5;
+ x.globalAlpha=.25+.35*lat;x.fillStyle=AMB;rr(bx-4,cy-22,bx+w1+4,cy+22,12);x.fill();x.globalAlpha=1;x.fillStyle="#2e2614";rr(bx,cy-18,bx+w1,cy+18,10);x.fill();
+ txt(modoReal||MODOS[m],bx+w1/2,cy+5,13,AMB,1,"center");zona(bx,cy-22,bx+w1,cy+22,"modo");
+ const px=bx+w1+70;x.fillStyle="#f4f4f8";tri(px-46,cy,-1);tri(px+46,cy,1);x.fillStyle=AMB;x.beginPath();x.arc(px,cy,26,0,7);x.fill();
+ zona(px-28,cy-28,px+28,cy+28,"pausa");
+ x.fillStyle="#1a1a1a";if(!pausado){x.fillRect(px-9,cy-10,6,20);x.fillRect(px+3,cy-10,6,20)}else{x.beginPath();x.moveTo(px-7,cy-11);x.lineTo(px+11,cy);x.lineTo(px-7,cy+11);x.fill()}
+ x.fillStyle="#262633";rr(r-66,cy-18,r-12,cy+18,10);x.fill();const r1=repReal=="Repite 1";txt(repReal||"Sigue",r-39,cy+5,r1?11:13,r1?AMB:"#f4f4f8",1,"center");zona(r-66,cy-18,r-12,cy+18,"repetir");
+ toque(bx+w1/2,cy+26,t)}
+function radio(cx,cy,t){const l=cx-180,tp=cy-60;zona(l,tp,l+180,tp+112,"wifi");x.fillStyle="#1c1c26";rr(l,tp,l+180,tp+112,12);x.fill();x.fillStyle="#0d0d14";rr(l+12,tp+12,l+168,tp+100,6);x.fill();
+ const qx=l+58,qy=tp+24;x.fillStyle="#fff";x.fillRect(qx,qy,64,64);x.fillStyle="#111";[[4,4,16,16],[44,4,16,16],[4,44,16,16],[26,10,8,8],[34,26,12,6],[26,38,6,12],[46,40,10,10]].forEach(a=>x.fillRect(qx+a[0],qy+a[1],a[2],a[3]));
+ txt("RADIO",l+90,tp+132,13,"#8b8b9a",0,"center");
+ for(let i=0;i<3;i++){const f=(t/900+i/3)%1,rad=14+f*46;x.globalAlpha=1-f;x.strokeStyle=AMB;x.lineWidth=3;x.lineCap="round";x.beginPath();x.arc(cx+70,cy,rad,140*Math.PI/180,220*Math.PI/180);x.stroke()}x.globalAlpha=1;
+ const fx=cx+92,fy=cy-80;zona(fx,fy,fx+74,fy+144,"wifi");x.fillStyle="#1c1c26";rr(fx,fy,fx+74,fy+144,12);x.fill();x.strokeStyle=AMB;x.lineWidth=2;x.stroke();
+ x.fillStyle="#0d0d14";rr(fx+8,fy+14,fx+66,fy+122,4);x.fill();x.fillStyle=AMB;x.beginPath();x.arc(fx+37,fy+44,12,0,7);x.fill();
+ const v=.3+.7*(Math.sin(t/500)*.5+.5);x.fillStyle="#2a2a36";rr(fx+14,fy+66,fx+60,fy+74,4);x.fill();x.fillStyle=AMB;rr(fx+14,fy+66,fx+14+46*v,fy+74,4);x.fill();
+ x.fillStyle="#2a2a36";rr(fx+14,fy+82,fx+60,fy+88,3);x.fill();rr(fx+14,fy+96,fx+60,fy+102,3);x.fill();txt("CELULAR",fx+37,fy+164,13,"#8b8b9a",0,"center")}
+function carp(X,Y,a){x.globalAlpha=a;x.fillStyle="#2e2614";rr(X,Y+4,X+30,Y+34,6);x.fill();x.fillStyle=AMB;rr(X+6,Y+12,X+24,Y+28,2);x.fill();x.fillRect(X+6,Y+9,9,4);x.globalAlpha=1}
+function canc(cx,cy,t){const l=cx-170,tp=cy-118,r=cx+170,b=cy+118;tarjeta(l,tp,r,b);zona(l,tp+40,r,b,"canciones");const T=["Carpetas","Listas","Videos"],ac=Math.floor(t/2200)%3,tw=(r-l-24)/3;
+ T.forEach((n,i)=>{const x0=l+12+i*tw;x.fillStyle=i==ac?"#262633":"#1c1c26";rr(x0,tp+12,x0+tw-4,tp+40,8);x.fill();txt(n,x0+tw/2-2,tp+31,13,i==ac?AMB:"#8b8b9a",1,"center")});
+ x.fillStyle="#0d0d14";rr(l+12,tp+50,r-56,tp+84,10);x.fill();const w="bachata",n=Math.min(w.length,Math.max(0,Math.floor(((t%4400)-400)/220)));txt(n?w.slice(0,n):"Buscar canción…",l+24,tp+72,14,n?"#f4f4f8":"#6a6a78");
+ const mx=r-34,my=tp+67;x.fillStyle=AMB;x.beginPath();x.arc(mx,my,16,0,7);x.fill();x.fillStyle="#1a1a1a";rr(mx-4,my-9,mx+4,my+3,4);x.fill();x.strokeStyle="#1a1a1a";x.lineWidth=2;x.beginPath();x.arc(mx,my,7,0,Math.PI);x.stroke();zona(mx-20,my-20,mx+20,my+20,"voz");
+ [["Bachatas","48 canciones"],["Merengue clásico","62 canciones"],["Salsa 90","35 canciones"]].forEach((f,i)=>{const y0=tp+96+i*44,a=Math.max(0,Math.min(1,(t-300-i*200)/400));carp(l+14,y0,a);x.globalAlpha=a;txt(f[0],l+56,y0+18,14,"#f4f4f8",1);txt(f[1],l+56,y0+33,11,"#8b8b9a");x.globalAlpha=1});toque(mx,my,t)}
+function star(X,Y,R,ll){x.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rd=i%2?R*.45:R;x.lineTo(X+Math.cos(a)*rd,Y+Math.sin(a)*rd)}x.closePath();if(ll){x.fillStyle=AMB;x.fill()}else{x.strokeStyle="#f4f4f8";x.lineWidth=2;x.stroke()}}
+function favs(cx,cy,t){const l=cx-170,tp=cy-70,r=cx+170;tarjeta(l,tp,r,cy+70);x.fillStyle="#d0601a";rr(l+16,tp+16,l+92,tp+92,10);x.fill();x.fillStyle=AMB;x.beginPath();x.arc(l+54,tp+54,24,0,7);x.fill();
+ txt("Canción que suena",l+106,tp+42,15,"#f4f4f8",1);txt("Artista",l+106,tp+62,12,"#8b8b9a");const f=(t%6000)/6000;x.fillStyle="#2a2a36";rr(l+106,tp+76,r-18,tp+80,2);x.fill();x.fillStyle=AMB;rr(l+106,tp+76,l+106+(r-18-l-106)*f,tp+80,2);x.fill();
+ const sx=l+60,sy=tp+118,ll=(t%3200)>1100;x.fillStyle="#262633";rr(sx-40,sy-18,sx+40,sy+18,10);x.fill();star(sx,sy,11,ll);zona(sx-40,sy-18,sx+40,sy+18,"fav");
+ const bx=l+120;x.fillStyle="#262633";rr(bx,sy-18,bx+96,sy+18,10);x.fill();txt("+ Lista",bx+48,sy+5,13,"#f4f4f8",1,"center");zona(bx,sy-18,bx+96,sy+18,"lista");if(ll)txt("Guardada",bx+108,sy+5,12,"#4ecb7a");toque(sx+6,sy+6,t)}
+function vistas(cx,cy,t){const l=cx-170,tp=cy-110,r=cx+170,b=cy+110;tarjeta(l,tp,r,b);const v=Math.floor(t/2600)%3;txt("◉ VISTA: "+["BARRAS","DISCO","LETRAS"][v],l+18,tp+28,12,AMB,1);zona(l,tp,r,b-50,"vista");
+ const zx=l+18,zy=tp+44,zw=r-l-36,zh=110;if(v==0){const nb=14,bw=zw/nb;for(let i=0;i<nb;i++){const f=.5+.5*Math.sin(t/(140+i*23)+i*1.7)*Math.cos(t/900+i),h=12+(zh-12)*Math.abs(f);x.fillStyle=i<4?"#d0601a":i<10?AMB:"#ffd27a";rr(zx+i*bw+2,zy+zh-h,zx+(i+1)*bw-2,zy+zh,3);x.fill()}}
+ else if(v==1){const dx=zx+zw/2,dy=zy+zh/2;x.fillStyle="#0a0a0a";x.beginPath();x.arc(dx,dy,52,0,7);x.fill();x.save();x.translate(dx,dy);x.rotate(t/1000*2.6);x.fillStyle=AMB;x.beginPath();x.arc(0,0,22,0,7);x.fill();x.fillStyle="#d0601a";x.beginPath();x.moveTo(0,0);x.arc(0,0,22,0,Math.PI);x.fill();x.restore()}
+ else{const L=["Y bailamos","toda la noche","en la carretera"],k=Math.floor(t/800)%3;L.forEach((s2,i)=>txt(s2,zx+zw/2,zy+28+i*36,i==k?20:15,i==k?"#f4f4f8":"#6a6a78",i==k,"center"))}
+ const by=b-34;x.fillStyle="#262633";rr(l+18,by-16,l+128,by+16,10);x.fill();txt("◉ Vista",l+73,by+5,13,"#f4f4f8",1,"center");zona(l+18,by-16,l+128,by+16,"vista");
+ x.fillStyle="#262633";rr(r-98,by-16,r-18,by+16,10);x.fill();txt("EQ",r-58,by+5,13,"#f4f4f8",1,"center");zona(r-98,by-16,r-18,by+16,"eq");toque(l+73,by+4,t)}
+function cars(cx,cy,t){const l=cx-170,tp=cy-100,r=cx+170;tarjeta(l,tp,r,cy+100);zona(l,tp,r,cy+100,"caratulas");const C=[["#d0601a",AMB],["#2e6fd0","#7ac0ff"],["#8a2ed0","#e07aff"]],w=86,gap=(r-l-3*w)/4,c=t%5200;
+ for(let i=0;i<3;i++){const x0=l+gap+i*(w+gap),y0=tp+22,f=Math.max(0,Math.min(1,(c-400-i*700)/500));x.fillStyle="#0d0d14";rr(x0,y0,x0+w,y0+w,10);x.fill();
+  if(f>0){x.globalAlpha=f;x.fillStyle=C[i][0];rr(x0,y0,x0+w,y0+w,10);x.fill();x.fillStyle=C[i][1];x.beginPath();x.arc(x0+w/2,y0+w/2,24*f,0,7);x.fill();x.globalAlpha=1}
+  else{x.fillStyle="#3a3a48";const ax=x0+w/2,ay=y0+w/2;x.fillRect(ax-3,ay-16,6,18);x.beginPath();x.moveTo(ax-11,ay);x.lineTo(ax+11,ay);x.lineTo(ax,ay+12);x.fill()}}
+ const p=Math.min(1,c/2900),py=tp+136;x.fillStyle="#2a2a36";rr(l+22,py,r-22,py+6,3);x.fill();x.fillStyle=AMB;rr(l+22,py,l+22+(r-l-44)*p,py+6,3);x.fill();txt(p>=1?"3 carátulas nuevas":"Descargando carátulas…",cx,py+32,13,p>=1?"#4ecb7a":"#b8b8c6",1,"center")}
+function listo(cx,cy,t){const R=96;zona(cx-R,cy-R,cx+R,cy+R,"escuchar");x.fillStyle="#2e2614";x.beginPath();x.arc(cx,cy,R,0,7);x.fill();
+ x.strokeStyle=AMB;x.lineWidth=5;x.beginPath();x.arc(cx,cy,R,-Math.PI/2,-Math.PI/2+2*Math.PI*Math.min(1,t/700));x.stroke();
+ const f=Math.max(0,Math.min(1,(t-500)/600)),f1=Math.min(1,f*2),f2=Math.max(0,f*2-1);x.lineWidth=14;x.lineCap=x.lineJoin="round";
+ const ax=cx-46,ay=cy+2,bx=cx-14,by=cy+34,ex=cx+48,ey=cy-32;x.beginPath();if(f1>0){x.moveTo(ax,ay);x.lineTo(ax+(bx-ax)*f1,ay+(by-ay)*f1)}if(f2>0){x.lineTo(bx+(ex-bx)*f2,by+(ey-by)*f2)}x.stroke();
+ if(t>1100)for(let i=0;i<8;i++){const a=i*Math.PI/4+t/2000,d=R+18+Math.sin(t/250+i)*6;x.globalAlpha=.6;x.fillStyle=AMB;x.beginPath();x.arc(cx+Math.cos(a)*d,cy+Math.sin(a)*d,4,0,7);x.fill()}x.globalAlpha=1}
+function flecha(X,Y){x.strokeStyle="#1a1a1a";x.lineWidth=3;x.lineCap="round";x.beginPath();x.moveTo(X-9,Y);x.lineTo(X+6,Y);x.moveTo(X+1,Y-6);x.lineTo(X+7,Y);x.lineTo(X+1,Y+6);x.stroke()}
+
+function frameGuia(now){
+ const dt=Math.max(0,Math.min(200,now-ultimoG));ultimoG=now;if(pausado||pausaHasta>now||!$("velo").classList.contains("oculto")||$("paneRep").classList.contains("oculto"))inicio+=dt;
+ let t=now-inicio;const ta=now-anim;hits=[];if(paso<PASOS-1&&t>=DUR){ir(paso+1);t=0}if(paso==PASOS-1&&t>=7000&&!acabada){terminar();return}
+ const g=x.createRadialGradient(600,123,0,600,123,640);g.addColorStop(0,"#2a1d06");g.addColorStop(.55,"#0d0d14");g.addColorStop(1,"#08080c");x.fillStyle=g;x.fillRect(0,0,800,410);
+ x.save();x.translate(OX,0);x.scale(K,K);
+ let e=Math.min(1,ta/400);e=1-(1-e)*(1-e);
+ x.save();x.globalAlpha=e;x.translate(30*(1-e),0);
+ let X=48,Y=(paso==0||paso==PASOS-1)?112:96;txt(LABEL[paso],X,Y,13,AMB,1);Y+=44;for(const l of TIT[paso]){txt(l,X,Y,36,"#f4f4f8",1);Y+=40}Y+=6;
+ if(TXT[paso])Y=envolver(TXT[paso],X,Y,360,24,17,"#b8b8c6")+8;
+ LISTA[paso].forEach((s,i)=>{const cy=Y+6;x.fillStyle="#2e2614";x.beginPath();x.arc(X+13,cy,13,0,7);x.fill();x.strokeStyle="rgba(255,176,32,.4)";x.lineWidth=1.2;x.stroke();txt(paso==PASOS-1?"+":String(i+1),X+13,cy+5,13,AMB,1,"center");marcada(s,X+38,cy+6);Y+=36});
+ if(NOTA[paso])envolver(NOTA[paso],X,Y+8,360,21,15,"#b8b8c6");x.restore();
+ x.save();x.globalAlpha=e;x.translate(-30*(1-e),0);[disco,usb,modos,canc,favs,vistas,cars,radio,listo][paso](600,228,ta);x.restore();x.globalAlpha=1;
+ if(aviso&&now-avisoDesde<6000){const d=now-avisoDesde,a=Math.min(1,d/250)*(d>5400?(6000-d)/600:1);x.globalAlpha=a;x.font="bold 15px system-ui,sans-serif";const w=x.measureText(aviso).width+48;
+  x.fillStyle="rgba(22,52,34,.95)";rr(600-w/2,362,600+w/2,396,17);x.fill();x.strokeStyle="#4ecb7a";x.lineWidth=1.5;x.stroke();x.fillStyle="#4ecb7a";x.beginPath();x.arc(600-w/2+18,379,4,0,7);x.fill();txt(aviso,606,384,15,"#dcffe6",1,"center");x.globalAlpha=1}
+ else if(hits.length&&paso>0&&paso<PASOS-1){x.globalAlpha=.55+.45*(Math.sin(now/400)*.5+.5);txt("TOCA PARA PROBARLO DE VERDAD",600,384,13,AMB,1,"center");x.globalAlpha=1}
+ if(paso==PASOS-1){const sig="Empezar a escuchar";x.font="bold 18px system-ui,sans-serif";const bw=x.measureText(sig).width+70;btnSig=[VW-40-bw,404,VW-40,454];btnTerm=[0,0,0,0];
+  x.globalAlpha=(60*(Math.sin(now/350)*.5+.5))/255;x.fillStyle=AMB;rr(btnSig[0]-6,398,btnSig[2]+6,460,18);x.fill();x.globalAlpha=1;rr(btnSig[0],404,btnSig[2],454,14);x.fill();
+  txt(sig,(btnSig[0]+btnSig[2])/2-8,435,18,"#1a1a1a",1,"center");flecha(btnSig[2]-26,429)}
+ else{x.font="bold 14px system-ui,sans-serif";const s2="Terminar guía  ×",w=x.measureText(s2).width+36;btnTerm=[VW-40-w,412,VW-40,448];btnSig=[0,0,0,0];x.fillStyle="rgba(28,28,38,.4)";rr(btnTerm[0],412,btnTerm[2],448,18);x.fill();x.strokeStyle="#3a3a48";x.lineWidth=1;x.stroke();
+  txt(s2,(btnTerm[0]+btnTerm[2])/2,435,14,"#b8b8c6",1,"center");txt(pausado?"En pausa · toca play abajo para seguir":"Usa play, anterior y siguiente de abajo",48,436,13,"#8b8b9a")}
+ x.restore();
+ const ms=paso*DUR+Math.min(t,DUR);if(!arrastra){$("seek").value=ms;$("tCur").textContent=fmt(ms)}
+ $("tit").textContent="Guía de inicio";$("art").textContent="Sonido JFV · "+PN[paso];pintarPlay()}
+
+// ---------- fuera del radio ----------
+$("bReset").onclick=()=>{LS.clear();location.reload()};
+$("bVerGuia").onclick=()=>{mostrarPane(0);cerrarModal();mostrarGuia()};
+// volante del carro (teclas de medios del teclado, o flechas): un solo cambio por toque
+let ultTecla=0,ultGrupo="";function teclaVolante(g){const n=performance.now();if(g==ultGrupo&&n-ultTecla<200)return;ultGrupo=g;ultTecla=n;if(g=="sig")siguiente(false);else if(g=="ant")anterior();else toggle()}
+document.addEventListener("keydown",e=>{if(e.repeat&&/Media|Arrow/.test(e.key))return;const enTexto=/INPUT|TEXTAREA/.test(document.activeElement.tagName);
+ if(e.key=="MediaTrackNext"||(!enTexto&&e.key=="ArrowRight")){teclaVolante("sig");return}if(e.key=="MediaTrackPrevious"||(!enTexto&&e.key=="ArrowLeft")){teclaVolante("ant");return}if(e.key=="MediaPlayPause"){teclaVolante("play");return}});
+document.addEventListener("keydown",e=>{if(e.key=="Escape"){if(!$("velo").classList.contains("oculto"))cerrarModal();else if(guiaOn)terminar();else if(!$("paneLista").classList.contains("oculto"))atrasLista();else if(!$("paneAjustes").classList.contains("oculto"))$("bCerrarAj").click()}});
+
+// ---------- encender el radio ----------
+(function encender(){const col=LS.get("color",null);if(col)document.documentElement.style.setProperty("--ac",col);pintarModo();menuAjustes();
+ // al prender, el radio busca la musica del USB solo
+ setTimeout(()=>{cargarEjemplo();const u=LS.get("ultima",null);let c=u&&canciones.find(s=>s.title==u.t&&s.folder==u.f);c=c||canciones[0];if(c){armarOrden(c.folder,c.id);cargar(c.id,false)}
+  if(LS.get("guiaVista",false)&&autoplay)setTimeout(()=>{play()},300)},900);
+ if(!LS.get("guiaVista",false))setTimeout(mostrarGuia,600);   // primera vez despues de instalar: la guia suena sola
+ requestAnimationFrame(bucle)})();
+</script>
+</body></html>
